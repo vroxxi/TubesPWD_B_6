@@ -77,10 +77,7 @@ if (isset($_SESSION['user_id'])) {
                 }
             }
 
-            $sourceName = trim((string) ($pengguna['nama_lengkap'] ?? ''));
-            if ($sourceName === '') {
-                $sourceName = trim((string) ($pengguna['username'] ?? ''));
-            }
+            $sourceName = trim((string) ($pengguna['username'] ?? ''));
             if ($sourceName !== '') {
                 $userInitial = strtoupper(substr($sourceName, 0, 1));
             }

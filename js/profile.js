@@ -13,6 +13,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var btnCancel = document.getElementById("btnCancel");
 
     var fullNameInput = document.getElementById("full_name");
+    var usernameInput = document.getElementById("username");
     var emailInput = document.getElementById("email");
     var phoneInput = document.getElementById("phone");
     var discordInput = document.getElementById("discord_tag");
@@ -32,6 +33,9 @@ document.addEventListener("DOMContentLoaded", function () {
     /* Pasang placeholder via JS agar markup XHTML 1.0 Strict tetap valid */
     if (fullNameInput) {
         fullNameInput.setAttribute("placeholder", "nama lengkap");
+    }
+    if (usernameInput) {
+        usernameInput.setAttribute("placeholder", "username_anda");
     }
     if (emailInput) {
         emailInput.setAttribute("placeholder", "username@gmail.com");
@@ -186,6 +190,7 @@ document.addEventListener("DOMContentLoaded", function () {
     form.addEventListener("submit", function (event) {
         var errors = [];
         var fullName = fullNameInput ? fullNameInput.value.trim() : "";
+        var username = usernameInput ? usernameInput.value.trim() : "";
         var email = emailInput ? emailInput.value.trim() : "";
         var oldPass = oldPassInput ? oldPassInput.value : "";
         var newPass = newPassInput ? newPassInput.value : "";
@@ -193,6 +198,7 @@ document.addEventListener("DOMContentLoaded", function () {
         var polaEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
         setInputError(fullNameInput, false);
+        setInputError(usernameInput, false);
         setInputError(emailInput, false);
         setInputError(oldPassInput, false);
         setInputError(newPassInput, false);
@@ -201,6 +207,11 @@ document.addEventListener("DOMContentLoaded", function () {
         if (fullName === "") {
             errors.push("Nama Lengkap tidak boleh kosong.");
             setInputError(fullNameInput, true);
+        }
+
+        if (!/^[a-zA-Z0-9._-]{3,50}$/.test(username)) {
+            errors.push("Username harus 3–50 karakter dan hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung.");
+            setInputError(usernameInput, true);
         }
 
         if (email === "") {
@@ -267,6 +278,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             setInputError(fullNameInput, false);
+            setInputError(usernameInput, false);
             setInputError(emailInput, false);
             setInputError(oldPassInput, false);
             setInputError(newPassInput, false);

@@ -1,10 +1,10 @@
 document.addEventListener("DOMContentLoaded", function () {
     var form = document.getElementById("loginForm");
-    var email = document.getElementById("email");
+    var identifier = document.getElementById("identifier");
     var password = document.getElementById("password");
 
-    if (email) {
-        email.setAttribute("placeholder", "nama@gmail.com");
+    if (identifier) {
+        identifier.setAttribute("placeholder", "username atau nama@email.com");
     }
     if (password) {
         password.setAttribute("placeholder", "********");
@@ -15,18 +15,9 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     form.addEventListener("submit", function (event) {
-        var polaEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-        if (email.value.trim() === "") {
-            alert("Email wajib diisi.");
-            email.focus();
-            event.preventDefault();
-            return;
-        }
-
-        if (!polaEmail.test(email.value.trim())) {
-            alert("Format email tidak valid.");
-            email.focus();
+        if (identifier.value.trim() === "") {
+            alert("Username atau email wajib diisi.");
+            identifier.focus();
             event.preventDefault();
             return;
         }

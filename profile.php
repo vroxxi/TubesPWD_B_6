@@ -107,6 +107,7 @@ if (isset($_SESSION['error_profile'])) {
 
 /* Nilai awal form diambil dari data database */
 $formNamaLengkap = (string) $pengguna['nama_lengkap'];
+$formUsername = (string) $pengguna['username'];
 $formEmail = (string) $pengguna['email'];
 $formNoHp = (string) ($pengguna['no_hp'] ?? '');
 $formDiscordTag = (string) ($pengguna['discord_tag'] ?? '');
@@ -153,6 +154,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (input('aksi') === 'simpan_profil') {
         /* Aksi 3: Update Profil, Upload Foto, & Ganti Password */
         $formNamaLengkap = trim(input('full_name'));
+        $formUsername = strtolower(trim(input('username')));
         $formEmail = strtolower(trim(input('email')));
         $formNoHp = trim(input('phone'));
         $formDiscordTag = trim(input('discord_tag'));
@@ -166,6 +168,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors[] = 'Nama Lengkap tidak boleh kosong.';
         } elseif (strlen($formNamaLengkap) > 100) {
             $errors[] = 'Nama Lengkap maksimal 100 karakter.';
+        }
+
+        if (!preg_match('/^[a-z0-9._-]{3,50}$/', $formUsername)) {
+            $errors[] = 'Username harus 3–50 karakter dan hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung.';
+        } else {
+            try {
+                $cekUsername = $pdo->prepare(
+                    'SELECT id_pengguna FROM pengguna
+                     WHERE username = :username AND id_pengguna != :id
+                     LIMIT 1'
+                );
+                $cekUsername->execute([
+                    'username' => $formUsername,
+                    'id' => $userId,
+                ]);
+                if ($cekUsername->fetch()) {
+                    $errors[] = 'Username tersebut sudah digunakan oleh pengguna lain.';
+                }
+            } catch (PDOException $exception) {
+                error_log($exception->getMessage());
+                $errors[] = 'Gagal memverifikasi ketersediaan username.';
+            }
         }
 
         /* Validasi Email & Cek Bentrok Email User Lain */
@@ -288,11 +312,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
                     $setParts = [
                         'nama_lengkap = :nama',
+                        'username = :username',
                         'email = :email',
                         'no_hp = :no_hp',
                     ];
                     $updateParams = [
                         'nama' => $formNamaLengkap,
+                        'username' => $formUsername,
                         'email' => $formEmail,
                         'no_hp' => $formNoHp !== '' ? $formNoHp : null,
                         'id' => $userId,
@@ -342,7 +368,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                     error_log($exception->getMessage());
                     if (($exception->errorInfo[1] ?? null) === 1062) {
-                        $errors[] = 'Email sudah digunakan oleh akun lain.';
+                        $errors[] = 'Username atau email sudah digunakan oleh akun lain.';
                     } else {
                         $errors[] = 'Gagal memperbarui profil. Silakan coba lagi.';
                     }

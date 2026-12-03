@@ -163,7 +163,7 @@
 
                         <div class="profile-identity">
                             <div class="profile-display-name"><?php echo e((string) $pengguna['nama_lengkap']); ?></div>
-                            <div class="profile-display-username">@<?php echo e((string) $pengguna['username']); ?></div>
+                            <div class="profile-display-username">@<?php echo e($formUsername); ?></div>
                             <div class="member-id-badge">
                                 <span class="member-badge-icon">W</span>
                                 <span class="member-badge-text">MEMBER ID: <?php echo e((string) $pengguna['id_pengguna']); ?></span>
@@ -202,6 +202,16 @@
                                        maxlength="100"
                                        class="form-input"
                                        value="<?php echo e($formNamaLengkap); ?>" />
+                            </div>
+
+                            <div class="form-row-full">
+                                <label for="username" class="form-label">Username</label>
+                                <input type="text"
+                                       id="username"
+                                       name="username"
+                                       maxlength="50"
+                                       class="form-input"
+                                       value="<?php echo e($formUsername); ?>" />
                             </div>
 
                             <div class="form-row-two">

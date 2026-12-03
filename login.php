@@ -7,32 +7,31 @@ if (isset($_SESSION['user_id'])) {
 }
 
 $error = '';
-$email = '';
+$identifier = '';
 $pesan = $_SESSION['pesan'] ?? '';
 
 unset($_SESSION['pesan']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = strtolower(trim(input('email')));
+    $identifier = strtolower(trim(input('identifier')));
     $password = input('password');
 
     if (!csrf_valid()) {
         $error = 'Sesi formulir tidak valid. Muat ulang halaman.';
-    } elseif (
-        !filter_var($email, FILTER_VALIDATE_EMAIL)
-        || $password === ''
-    ) {
-        $error = 'Isi email dan password dengan benar.';
+    } elseif ($identifier === '' || $password === '') {
+        $error = 'Isi username/email dan password.';
     } else {
         try {
+            $isEmail = filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false;
+            $field = $isEmail ? 'email' : 'username';
             $query = $pdo->prepare(
                 'SELECT id_pengguna, password_hash
                  FROM pengguna
-                 WHERE email = :email
+                 WHERE ' . $field . ' = :identifier
                  LIMIT 1'
             );
 
-            $query->execute(['email' => $email]);
+            $query->execute(['identifier' => $identifier]);
             $pengguna = $query->fetch();
 
             if (
@@ -48,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 exit;
             }
 
-            $error = 'Email atau password salah.';
+            $error = 'Username/email atau password salah.';
         } catch (PDOException $exception) {
             error_log($exception->getMessage());
             $error = 'Login sedang bermasalah. Silakan coba lagi.';
