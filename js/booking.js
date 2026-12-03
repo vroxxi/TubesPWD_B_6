@@ -113,7 +113,15 @@ document.addEventListener("DOMContentLoaded", function () {
             if (isTaken) badgeText = "Dibooking";
             if (isMaint) badgeText = "Maintenance";
 
-            btn.innerHTML = '<span class="pc-badge">' + badgeText + '</span><em>' + pc.name + '</em>';
+            var badgeEl = document.createElement("span");
+            badgeEl.className = "pc-badge";
+            badgeEl.textContent = badgeText;
+
+            var nameEl = document.createElement("em");
+            nameEl.textContent = pc.name;
+
+            btn.appendChild(badgeEl);
+            btn.appendChild(nameEl);
 
             if (!isLocked) {
                 btn.addEventListener("click", function () {

@@ -10,7 +10,7 @@
     <title>Explore | Smart Warnet</title>
     <link rel="stylesheet"
           type="text/css"
-          href="css/style.css" />
+          href="css/style.css?v=<?= (int) @filemtime(__DIR__ . '/css/style.css') ?>" />
 </head>
 
 <body class="portal-body explore-page">
@@ -39,21 +39,21 @@
 
         <a href="fnb.php">
             <span class="nav-icon">♨</span>
-            Food &amp; drinks
+            Food &amp; Drinks
         </a>
 
         <?php if (isset($_SESSION['user_id'])): ?>
-            <a class="profile-nav" href="profile.php">
+            <a href="profile.php">
                 <span class="nav-icon">●</span>
                 Profile
             </a>
 
             <?php if (isset($isAdmin) && $isAdmin): ?>
-                <a class="admin-nav" href="admin_pc.php">
+                <a href="admin_pc.php">
                     <span class="nav-icon">⚙</span>
                     Kelola PC
                 </a>
-                <a class="admin-nav" href="admin_fnb.php">
+                <a href="admin_fnb.php">
                     <span class="nav-icon">♨</span>
                     Kelola F&amp;B
                 </a>
@@ -62,17 +62,19 @@
             <form class="logout-form"
                   action="index.php"
                   method="post">
-                <input type="hidden"
-                       name="csrf"
-                       value="<?= e($_SESSION['csrf']) ?>" />
-                <input type="hidden"
-                       name="aksi"
-                       value="logout" />
-                <button type="submit"
-                        class="nav-logout logout-button">
-                    <span class="nav-icon">⇥</span>
-                    Logout
-                </button>
+                <div class="logout-form-inner">
+                    <input type="hidden"
+                           name="csrf"
+                           value="<?= e($_SESSION['csrf']) ?>" />
+                    <input type="hidden"
+                           name="aksi"
+                           value="logout" />
+                    <button type="submit"
+                            class="nav-logout logout-button">
+                        <span class="nav-icon">⇥</span>
+                        Logout
+                    </button>
+                </div>
             </form>
         <?php else: ?>
             <a href="login.php">
@@ -116,8 +118,8 @@
         </div>
     </div>
 
-    <main class="explore-content">
-        <section class="hero-copy">
+    <div class="explore-content">
+        <div class="hero-copy">
             <p class="eyebrow">
                 <span class="eyebrow-dot"></span>
                 YOUR NEXT LEVEL STARTS HERE
@@ -137,17 +139,17 @@
                 <a class="hero-button hero-button-primary"
                    href="booking.php">
                     Booking PC
-                    <span aria-hidden="true">↗</span>
+                    <span>&#8599;</span>
                 </a>
                 <a class="hero-button hero-button-secondary"
                    href="fnb.php">
                     Pesan F&amp;B Sekarang
-                    <span aria-hidden="true">→</span>
+                    <span>&#8594;</span>
                 </a>
             </div>
-        </section>
+        </div>
 
-        <section class="arena-preview" aria-label="Arena Smart Warnet">
+        <div class="arena-preview">
             <div class="ready-badge">READY SET PLAY</div>
 
             <div class="arena-card">
@@ -155,8 +157,8 @@
                 <p>SMART ARENA</p>
                 <div class="arena-floor"></div>
             </div>
-        </section>
-    </main>
+        </div>
+    </div>
 </div>
 
 </body>

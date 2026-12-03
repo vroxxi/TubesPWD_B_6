@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="140" height="96" viewBox="0 0 140 96">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#221c38" />
+      <stop offset="100%" stop-color="#11111e" />
+    </linearGradient>
+    <linearGradient id="boxGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#352f54" />
+      <stop offset="100%" stop-color="#221e38" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#b39cf5" />
+      <stop offset="100%" stop-color="#7c5ce0" />
+    </linearGradient>
+  </defs>
+  <rect width="140" height="96" rx="10" fill="url(#bg)" />
+  <!-- Shadow -->
+  <ellipse cx="70" cy="80" rx="36" ry="6" fill="#000000" opacity="0.45" />
+  <!-- Shopping / Extras Bag -->
+  <path d="M55 34 C55 21, 85 21, 85 34" fill="none" stroke="#b39cf5" stroke-width="3" stroke-linecap="round" />
+  <rect x="44" y="33" width="52" height="44" rx="9" fill="url(#boxGrad)" stroke="#9679ed" stroke-width="1.8" />
+  <!-- Horizontal band -->
+  <rect x="44" y="42" width="52" height="6" fill="#9679ed" opacity="0.22" />
+  <!-- Center icon badge (grid / etc dots) -->
+  <circle cx="70" cy="59" r="11" fill="url(#accent)" opacity="0.24" stroke="#b39cf5" stroke-width="1.2" />
+  <circle cx="64" cy="59" r="2.2" fill="#e9e4ff" />
+  <circle cx="70" cy="59" r="2.2" fill="#e9e4ff" />
+  <circle cx="76" cy="59" r="2.2" fill="#e9e4ff" />
+  <!-- Decorative sparkles -->
+  <path d="M107 24 L109 29 L114 31 L109 33 L107 38 L105 33 L100 31 L105 29 Z" fill="#b39cf5" opacity="0.8" />
+  <circle cx="31" cy="30" r="2.5" fill="#9679ed" opacity="0.65" />
+  <circle cx="111" cy="64" r="2" fill="#fbbf24" opacity="0.7" />
+</svg>

@@ -36,17 +36,28 @@ $hasCustomPhoto = false;
 $photoSrc = 'assets/images/default-avatar.svg';
 $userInitial = 'U';
 $userRoleDisplay = 'Player';
+$isAdmin = false;
 
 if (isset($_SESSION['user_id'])) {
     try {
-        $query = $pdo->prepare(
-            'SELECT id_pengguna, nama_lengkap, username, email, role, foto, dibuat_pada
-             FROM pengguna
-             WHERE id_pengguna = :id'
-        );
-
-        $query->execute(['id' => $_SESSION['user_id']]);
-        $pengguna = $query->fetch();
+        try {
+            $query = $pdo->prepare(
+                'SELECT nama_lengkap, username, role, foto
+                 FROM pengguna
+                 WHERE id_pengguna = :id'
+            );
+            $query->execute(['id' => $_SESSION['user_id']]);
+            $pengguna = $query->fetch();
+        } catch (PDOException $fotoException) {
+            // Fallback untuk skema smart_warnet.sql tanpa kolom foto
+            $query = $pdo->prepare(
+                'SELECT nama_lengkap, username, role
+                 FROM pengguna
+                 WHERE id_pengguna = :id'
+            );
+            $query->execute(['id' => $_SESSION['user_id']]);
+            $pengguna = $query->fetch();
+        }
 
         if (!$pengguna) {
             unset($_SESSION['user_id']);

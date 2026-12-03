@@ -59,10 +59,24 @@ function format_user_role(?string $role): string
 
 /* 2. Read Data Profil pengguna yang sedang login dari tabel `pengguna` */
 $userId = (int) $_SESSION['user_id'];
+$hasDiscordCol = false;
+$hasFotoCol = false;
 
 try {
+    $userCols = $pdo->query('SHOW COLUMNS FROM pengguna')->fetchAll(PDO::FETCH_COLUMN);
+    $hasDiscordCol = in_array('discord_tag', $userCols, true);
+    $hasFotoCol = in_array('foto', $userCols, true);
+
+    $selCols = ['id_pengguna', 'nama_lengkap', 'username', 'email', 'no_hp', 'role', 'password_hash'];
+    if ($hasDiscordCol) {
+        $selCols[] = 'discord_tag';
+    }
+    if ($hasFotoCol) {
+        $selCols[] = 'foto';
+    }
+
     $queryUser = $pdo->prepare(
-        'SELECT id_pengguna, nama_lengkap, username, email, no_hp, discord_tag, role, password_hash, foto
+        'SELECT ' . implode(', ', $selCols) . '
          FROM pengguna
          WHERE id_pengguna = :id
          LIMIT 1'
@@ -72,7 +86,7 @@ try {
 } catch (PDOException $exception) {
     error_log($exception->getMessage());
     http_response_code(500);
-    exit('Data profil belum dapat dimuat. Pastikan kolom discord_tag dan foto sudah tersedia pada tabel pengguna.');
+    exit('Data profil belum dapat dimuat. Silakan coba lagi nanti.');
 }
 
 if (!$pengguna) {
@@ -103,6 +117,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Sesi formulir tidak valid. Muat ulang halaman.';
     } elseif (input('aksi') === 'hapus_foto') {
         /* Aksi 4: Hapus Foto Profil */
+        if (!$hasFotoCol) {
+            $_SESSION['error_profile'] = 'Kolom foto profil belum tersedia pada database. Jalankan pembaruan smart_warnet.sql terlebih dahulu.';
+            header('Location: profile.php', true, 303);
+            exit;
+        }
         if (is_default_photo($pengguna['foto'] ?? '')) {
             $_SESSION['error_profile'] = 'Foto profil saat ini sudah menggunakan foto default.';
             header('Location: profile.php', true, 303);
@@ -152,7 +171,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         /* Validasi Email & Cek Bentrok Email User Lain */
         if ($formEmail === '') {
             $errors[] = 'Email tidak boleh kosong.';
-        } elseif (!filter_var($formEmail, FILTER_VALIDATE_EMAIL) || strlen($formEmail) > 100) {
+        } elseif (!filter_var($formEmail, FILTER_VALIDATE_EMAIL) || strlen($formEmail) > 150) {
             $errors[] = 'Format Email tidak valid.';
         } else {
             try {
@@ -212,34 +231,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $newPhotoFilename = (string) ($pengguna['foto'] ?? 'default');
 
         if (isset($_FILES['photo']) && $_FILES['photo']['error'] !== UPLOAD_ERR_NO_FILE) {
-            $uploadError = $_FILES['photo']['error'];
-
-            if ($uploadError === UPLOAD_ERR_INI_SIZE || $uploadError === UPLOAD_ERR_FORM_SIZE) {
-                $errors[] = 'Ukuran file foto melebihi batas maksimal 2MB.';
-            } elseif ($uploadError !== UPLOAD_ERR_OK) {
-                $errors[] = 'Terjadi kesalahan saat mengunggah file foto.';
+            if (!$hasFotoCol) {
+                $errors[] = 'Kolom foto belum tersedia pada database. Impor ulang smart_warnet.sql terlebih dahulu.';
             } else {
-                $fileTmp = $_FILES['photo']['tmp_name'];
-                $fileName = $_FILES['photo']['name'];
-                $fileSize = (int) $_FILES['photo']['size'];
-                $fileExt = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+                $uploadError = $_FILES['photo']['error'];
 
-                if (!in_array($fileExt, $allowedExtensions, true)) {
-                    $errors[] = 'Format foto hanya boleh JPG, JPEG, atau PNG.';
-                }
+                if ($uploadError === UPLOAD_ERR_INI_SIZE || $uploadError === UPLOAD_ERR_FORM_SIZE) {
+                    $errors[] = 'Ukuran file foto melebihi batas maksimal 2MB.';
+                } elseif ($uploadError !== UPLOAD_ERR_OK) {
+                    $errors[] = 'Terjadi kesalahan saat mengunggah file foto.';
+                } else {
+                    $fileTmp = $_FILES['photo']['tmp_name'];
+                    $fileName = $_FILES['photo']['name'];
+                    $fileSize = (int) $_FILES['photo']['size'];
+                    $fileExt = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
 
-                if ($fileSize > $maxFileSize) {
-                    $errors[] = 'Ukuran file foto maksimal 2MB.';
-                }
+                    if (!in_array($fileExt, $allowedExtensions, true)) {
+                        $errors[] = 'Format foto hanya boleh JPG, JPEG, atau PNG.';
+                    }
 
-                $imageInfo = @getimagesize($fileTmp);
-                if ($imageInfo === false || !in_array($imageInfo[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG], true)) {
-                    $errors[] = 'File yang diunggah bukan gambar JPG/PNG yang valid.';
-                }
+                    if ($fileSize > $maxFileSize) {
+                        $errors[] = 'Ukuran file foto maksimal 2MB.';
+                    }
 
-                if (empty($errors)) {
-                    $hasNewPhoto = true;
-                    $newPhotoFilename = 'profile_' . $userId . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $fileExt;
+                    $imageInfo = ($fileTmp !== '' && is_uploaded_file($fileTmp)) ? @getimagesize($fileTmp) : false;
+                    if ($imageInfo === false || !in_array($imageInfo[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG], true)) {
+                        $errors[] = 'File yang diunggah bukan gambar JPG/PNG yang valid.';
+                    }
+
+                    if (empty($errors)) {
+                        $hasNewPhoto = true;
+                        $newPhotoFilename = 'profile_' . $userId . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $fileExt;
+                    }
                 }
             }
         }
@@ -263,45 +286,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if (empty($errors)) {
                 try {
-                    if ($updatePassword) {
-                        $queryUpdate = $pdo->prepare(
-                            'UPDATE pengguna
-                             SET nama_lengkap = :nama,
-                                 email = :email,
-                                 no_hp = :no_hp,
-                                 discord_tag = :discord_tag,
-                                 foto = :foto,
-                                 password_hash = :password_hash
-                             WHERE id_pengguna = :id'
-                        );
-                        $queryUpdate->execute([
-                            'nama' => $formNamaLengkap,
-                            'email' => $formEmail,
-                            'no_hp' => $formNoHp !== '' ? $formNoHp : null,
-                            'discord_tag' => $formDiscordTag !== '' ? $formDiscordTag : null,
-                            'foto' => $newPhotoFilename,
-                            'password_hash' => $newPasswordHash,
-                            'id' => $userId,
-                        ]);
-                    } else {
-                        $queryUpdate = $pdo->prepare(
-                            'UPDATE pengguna
-                             SET nama_lengkap = :nama,
-                                 email = :email,
-                                 no_hp = :no_hp,
-                                 discord_tag = :discord_tag,
-                                 foto = :foto
-                             WHERE id_pengguna = :id'
-                        );
-                        $queryUpdate->execute([
-                            'nama' => $formNamaLengkap,
-                            'email' => $formEmail,
-                            'no_hp' => $formNoHp !== '' ? $formNoHp : null,
-                            'discord_tag' => $formDiscordTag !== '' ? $formDiscordTag : null,
-                            'foto' => $newPhotoFilename,
-                            'id' => $userId,
-                        ]);
+                    $setParts = [
+                        'nama_lengkap = :nama',
+                        'email = :email',
+                        'no_hp = :no_hp',
+                    ];
+                    $updateParams = [
+                        'nama' => $formNamaLengkap,
+                        'email' => $formEmail,
+                        'no_hp' => $formNoHp !== '' ? $formNoHp : null,
+                        'id' => $userId,
+                    ];
+
+                    if ($hasDiscordCol) {
+                        $setParts[] = 'discord_tag = :discord_tag';
+                        $updateParams['discord_tag'] = $formDiscordTag !== '' ? $formDiscordTag : null;
                     }
+                    if ($hasFotoCol) {
+                        $setParts[] = 'foto = :foto';
+                        $updateParams['foto'] = $newPhotoFilename;
+                    }
+                    if ($updatePassword) {
+                        $setParts[] = 'password_hash = :password_hash';
+                        $updateParams['password_hash'] = $newPasswordHash;
+                    }
+
+                    $queryUpdate = $pdo->prepare(
+                        'UPDATE pengguna SET ' . implode(', ', $setParts) . ' WHERE id_pengguna = :id'
+                    );
+                    $queryUpdate->execute($updateParams);
 
                     /* Hapus foto lama jika user mengunggah foto baru dan foto lama bukan default */
                     if ($hasNewPhoto && !is_default_photo($pengguna['foto'] ?? '')) {

@@ -1,0 +1,396 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+    "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="id" lang="id">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Food &amp; Drinks | Smart Warnet</title>
+
+    <link rel="stylesheet" type="text/css" href="css/style.css?v=<?php echo (int) @filemtime(__DIR__ . '/css/style.css'); ?>" />
+    <link rel="stylesheet" type="text/css" href="css/fnb.css?v=<?php echo (int) @filemtime(__DIR__ . '/css/fnb.css'); ?>" />
+
+    <script type="text/javascript">
+    /* <![CDATA[ */
+        window.FNB_CONFIG = <?php echo json_encode(
+            $jsConfig,
+            JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        ); ?>;
+    /* ]]> */
+    </script>
+    <script type="text/javascript" src="js/fnb.js?v=<?php echo (int) @filemtime(__DIR__ . '/js/fnb.js'); ?>"></script>
+</head>
+
+<body class="portal-body fnb-page">
+
+    <!-- Sidebar Kiri (Konsisten dengan index, booking, dan profile) -->
+    <div class="sidebar">
+        <a class="brand" href="index.php">
+            <span class="brand-mark">W<sup>+</sup></span>
+            <span class="brand-name">
+                SMART
+                <small>WARNET PORTAL</small>
+            </span>
+        </a>
+
+        <p class="side-caption">YOUR GAMING SPACE</p>
+
+        <div class="side-nav">
+            <a href="index.php">
+                <span class="nav-icon">&#10022;</span>
+                Explore
+            </a>
+
+            <a href="booking.php">
+                <span class="nav-icon">&#9638;</span>
+                Booking PC
+            </a>
+
+            <a class="active" href="fnb.php">
+                <span class="nav-icon">&#9832;</span>
+                Food &amp; Drinks
+            </a>
+
+            <a href="profile.php">
+                <span class="nav-icon">&#9679;</span>
+                Profile
+            </a>
+
+            <?php if ($isAdmin): ?>
+                <a href="admin_pc.php">
+                    <span class="nav-icon">&#9881;</span>
+                    Kelola PC
+                </a>
+                <a href="admin_fnb.php">
+                    <span class="nav-icon">&#9832;</span>
+                    Kelola F&amp;B
+                </a>
+            <?php endif; ?>
+
+            <form class="logout-form" action="index.php" method="post">
+                <div class="logout-form-inner">
+                    <input type="hidden" name="csrf" value="<?php echo e($_SESSION['csrf']); ?>" />
+                    <input type="hidden" name="aksi" value="logout" />
+                    <button type="submit" class="nav-logout logout-button">
+                        <span class="nav-icon">&#8677;</span>
+                        Logout
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Area Kanan: Topbar + Konten F&B -->
+    <div class="main-area">
+        <div class="topbar">
+            <span>Smart Warnet</span>
+            <span class="crumb-separator">/</span>
+            <strong>Food &amp; Drinks</strong>
+
+            <div class="topbar-action">
+                <a class="topbar-user" href="profile.php">
+                    <span class="topbar-avatar">
+                        <?php if ($hasCustomPhoto): ?>
+                            <img src="<?php echo e($photoSrc); ?>"
+                                 alt="Avatar <?php echo e((string) $pengguna['nama_lengkap']); ?>"
+                                 class="topbar-avatar-img" />
+                        <?php else: ?>
+                            <span class="topbar-avatar-initial"><?php echo e($userInitial); ?></span>
+                        <?php endif; ?>
+                    </span>
+                    <span class="topbar-user-info">
+                        <span class="topbar-user-name"><?php echo e((string) $pengguna['nama_lengkap']); ?></span>
+                        <span class="topbar-user-role"><?php echo e($userRoleDisplay); ?></span>
+                    </span>
+                </a>
+            </div>
+        </div>
+
+        <div class="fnb-content">
+            <div class="fnb-header-row">
+                <h1 class="fnb-title">Food &amp; <span>Drinks</span></h1>
+
+                <?php if (!empty($myOrders)): ?>
+                    <a class="fnb-history-pill" href="#riwayatPesanan">
+                        Pesanan Saya (<?php echo count($myOrders); ?>)
+                    </a>
+                <?php endif; ?>
+            </div>
+
+            <?php if ($successMsg !== ''): ?>
+                <div class="fnb-alert fnb-alert-success">
+                    <?php echo e($successMsg); ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($errorMsg !== ''): ?>
+                <div class="fnb-alert fnb-alert-error">
+                    <?php echo e($errorMsg); ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if (empty($activeBookings)): ?>
+                <div class="fnb-notice">
+                    <div class="fnb-notice-text">
+                        <strong>Belum ada booking PC aktif.</strong> Lakukan booking PC terlebih dahulu agar pesanan F&amp;B dapat diantar langsung ke meja Anda.
+                    </div>
+                    <a class="fnb-notice-btn" href="booking.php">Booking PC</a>
+                </div>
+            <?php endif; ?>
+
+            <!-- Filter Kategori & Pencarian -->
+            <div class="fnb-toolbar">
+                <div class="fnb-filter-chips" id="fnbCategoryChips">
+                    <button type="button" class="fnb-chip on" value="all">
+                        <span class="fnb-chip-icon">&#9638;</span>
+                        Semua
+                    </button>
+                    <?php foreach ($filterCategories as $cat): ?>
+                        <button type="button" class="fnb-chip" value="<?php echo e($cat['key']); ?>">
+                            <span class="fnb-chip-icon"><?php echo $cat['icon']; ?></span>
+                            <?php echo e($cat['chip']); ?>
+                        </button>
+                    <?php endforeach; ?>
+                </div>
+
+                <div class="fnb-search-wrap">
+                    <input type="text"
+                           id="fnbSearchInput"
+                           class="fnb-search-input"
+                           value=""
+                           maxlength="80" />
+                </div>
+            </div>
+
+            <!-- Daftar Menu per Kategori (Sumber: tabel menu pada smart_warnet.sql) -->
+            <div class="fnb-catalog" id="fnbMenuList">
+                <?php if (empty($menusRaw)): ?>
+                    <div class="fnb-empty-box">
+                        <p>Belum ada menu Food &amp; Drinks yang tersedia saat ini.</p>
+                    </div>
+                <?php else: ?>
+                    <?php foreach ($filterCategories as $cat): ?>
+                        <?php $catKey = $cat['key']; ?>
+                        <?php if (empty($groupedMenus[$catKey])): ?>
+                            <?php continue; ?>
+                        <?php endif; ?>
+
+                        <div class="fnb-category-group" id="fnb-cat-<?php echo e($catKey); ?>">
+                            <h2 class="fnb-category-heading"><?php echo e($cat['heading']); ?></h2>
+
+                            <div class="fnb-item-list">
+                                <?php foreach ($groupedMenus[$catKey] as $item): ?>
+                                    <div class="fnb-item-card"
+                                         id="fnb-card-<?php echo (int) $item['id']; ?>">
+                                        <div class="fnb-item-thumb-wrap">
+                                            <img class="fnb-item-thumb"
+                                                 src="<?php echo e($item['image']); ?>"
+                                                 alt="<?php echo e($item['name']); ?>" />
+                                        </div>
+
+                                        <div class="fnb-item-info">
+                                            <div class="fnb-item-name"><?php echo e($item['name']); ?></div>
+                                            <p class="fnb-item-desc"><?php echo e($item['description']); ?></p>
+                                        </div>
+
+                                        <div class="fnb-item-right">
+                                            <div class="fnb-item-price"><?php echo e(fnb_format_rupiah((float) $item['price'])); ?></div>
+
+                                            <div class="fnb-item-action">
+                                                <button type="button"
+                                                        class="fnb-btn-add"
+                                                        id="fnb-add-<?php echo (int) $item['id']; ?>"
+                                                        value="<?php echo (int) $item['id']; ?>">
+                                                    + Tambah
+                                                </button>
+
+                                                <div class="fnb-stepper fnb-hidden"
+                                                     id="fnb-stepper-<?php echo (int) $item['id']; ?>">
+                                                    <button type="button"
+                                                            class="fnb-step-btn fnb-step-minus"
+                                                            value="<?php echo (int) $item['id']; ?>">-</button>
+                                                    <span class="fnb-step-qty"
+                                                          id="fnb-qty-<?php echo (int) $item['id']; ?>">0</span>
+                                                    <button type="button"
+                                                            class="fnb-step-btn fnb-step-plus"
+                                                            value="<?php echo (int) $item['id']; ?>">+</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+
+                    <div id="fnbEmptySearch" class="fnb-empty-box fnb-hidden">
+                        <p>Menu yang Anda cari tidak ditemukan pada kategori ini.</p>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <!-- Riwayat Pesanan F&B Milik Pengguna Login -->
+            <?php if (!empty($myOrders)): ?>
+                <div class="fnb-orders-section" id="riwayatPesanan">
+                    <div class="fnb-orders-header">
+                        <h2 class="fnb-orders-title">Riwayat Pesanan <span>F&amp;B</span></h2>
+                        <span class="fnb-orders-count"><?php echo count($myOrders); ?> pesanan terakhir</span>
+                    </div>
+
+                    <div class="fnb-orders-list">
+                        <?php foreach ($myOrders as $order): ?>
+                            <?php $stMeta = fnb_status_meta((string) $order['status']); ?>
+                            <div class="fnb-order-card">
+                                <div class="fnb-order-top">
+                                    <div class="fnb-order-id-wrap">
+                                        <span class="fnb-order-code"><?php echo e((string) $order['kode_pesanan']); ?></span>
+                                        <span class="fnb-order-seat">Meja <?php echo e((string) $order['nomor_meja']); ?></span>
+                                        <span class="fnb-order-time">
+                                            <?php $waktuTs = strtotime((string) $order['waktu_pesan']); ?>
+                                            <?php echo $waktuTs !== false ? e(date('d M Y, H:i', $waktuTs)) . ' WIB' : '-'; ?>
+                                        </span>
+                                    </div>
+                                    <span class="fnb-status-pill <?php echo e($stMeta['class']); ?>">
+                                        <?php echo e($stMeta['label']); ?>
+                                    </span>
+                                </div>
+
+                                <div class="fnb-order-items">
+                                    <?php foreach ($order['items'] as $dItem): ?>
+                                        <span class="fnb-order-item-chip">
+                                            <?php echo (int) $dItem['jumlah']; ?>x <?php echo e((string) $dItem['nama_menu']); ?>
+                                        </span>
+                                    <?php endforeach; ?>
+                                </div>
+
+                                <?php if (trim((string) ($order['catatan'] ?? '')) !== ''): ?>
+                                    <p class="fnb-order-note">
+                                        Catatan: <?php echo e((string) $order['catatan']); ?>
+                                    </p>
+                                <?php endif; ?>
+
+                                <div class="fnb-order-bottom">
+                                    <div class="fnb-order-total">
+                                        Total: <strong><?php echo e(fnb_format_rupiah((float) $order['total_harga'])); ?></strong>
+                                    </div>
+
+                                    <?php if ((string) $order['status'] === 'menunggu'): ?>
+                                        <form class="fnb-cancel-form" action="fnb.php" method="post">
+                                            <div class="fnb-inline-form">
+                                                <input type="hidden" name="csrf" value="<?php echo e($_SESSION['csrf']); ?>" />
+                                                <input type="hidden" name="aksi" value="cancel_order" />
+                                                <input type="hidden" name="id_pesanan" value="<?php echo (int) $order['id_pesanan']; ?>" />
+                                                <button type="submit" class="fnb-btn-cancel-order">Batalkan</button>
+                                            </div>
+                                        </form>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- Floating Bottom-Right Cart Bar (Sesuai Referensi UI) -->
+    <div class="fnb-cart-bar" id="fnbCartBar">
+        <div class="fnb-cart-info">
+            <span class="fnb-cart-count"><strong id="cartItemCount">0</strong> Item Terpilih</span>
+            <span class="fnb-cart-dot">&bull;</span>
+            <span class="fnb-cart-total">Total: <strong id="cartTotalPrice">Rp 0</strong></span>
+        </div>
+
+        <span class="fnb-cart-divider"></span>
+
+        <div class="fnb-cart-seat">
+            <span>Meja:</span>
+            <?php if (count($activeBookings) > 1): ?>
+                <select id="cartBookingSelect" class="fnb-cart-select">
+                    <?php foreach ($activeBookings as $bk): ?>
+                        <option value="<?php echo (int) $bk['id_booking']; ?>">
+                            <?php echo e((string) $bk['nomor_meja']); ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            <?php elseif ($defaultBooking): ?>
+                <strong id="cartTableLabel"><?php echo e((string) $defaultBooking['nomor_meja']); ?></strong>
+            <?php else: ?>
+                <strong id="cartTableLabel" class="fnb-seat-empty">Belum Booking</strong>
+            <?php endif; ?>
+        </div>
+
+        <button type="button" id="btnOpenOrderModal" class="fnb-btn-order" disabled="disabled">
+            <span class="fnb-order-icon">&#128722;</span>
+            Order
+        </button>
+    </div>
+
+    <!-- Modal Konfirmasi Pesanan F&B -->
+    <div class="fnb-modal-overlay fnb-hidden" id="fnbOrderModal">
+        <div class="fnb-modal-card">
+            <div class="fnb-modal-header">
+                <h2 class="fnb-modal-title">Konfirmasi Pesanan <span>F&amp;B</span></h2>
+                <button type="button" class="fnb-modal-close" id="btnCloseOrderModal">&times;</button>
+            </div>
+
+            <form id="fnbOrderForm" action="fnb.php" method="post">
+                <div class="fnb-hidden">
+                    <input type="hidden" name="csrf" value="<?php echo e($_SESSION['csrf']); ?>" />
+                    <input type="hidden" name="aksi" value="order_fnb" />
+                    <input type="hidden" id="hiddenIdBooking" name="id_booking"
+                           value="<?php echo $defaultBooking ? (int) $defaultBooking['id_booking'] : 0; ?>" />
+                    <input type="hidden" id="hiddenItemsJson" name="items_json" value="{}" />
+                </div>
+
+                <div class="fnb-modal-body">
+                    <div class="fnb-modal-seat-box">
+                        <span class="fnb-modal-label">Antar ke Meja PC</span>
+                        <?php if (!empty($activeBookings)): ?>
+                            <select id="modalBookingSelect" class="fnb-modal-select">
+                                <?php foreach ($activeBookings as $bk): ?>
+                                    <option value="<?php echo (int) $bk['id_booking']; ?>">
+                                        <?php echo e((string) $bk['nomor_meja']); ?>
+                                        (<?php echo e(ucfirst((string) $bk['status'])); ?>)
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        <?php else: ?>
+                            <div class="fnb-modal-seat-warn">
+                                Tidak ada booking PC aktif. <a href="booking.php">Booking PC di sini</a>.
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="fnb-modal-label">Rincian Menu</div>
+                    <div class="fnb-modal-items" id="modalItemList"></div>
+
+                    <div class="fnb-modal-total-row">
+                        <span>Total Pembayaran</span>
+                        <strong id="modalTotalPrice">Rp 0</strong>
+                    </div>
+
+                    <div class="fnb-modal-note-group">
+                        <label for="orderCatatan" class="fnb-modal-label">Catatan Tambahan (Opsional)</label>
+                        <textarea id="orderCatatan"
+                                  name="catatan"
+                                  rows="2"
+                                  cols="40"
+                                  class="fnb-modal-textarea"></textarea>
+                    </div>
+                </div>
+
+                <div class="fnb-modal-footer">
+                    <button type="button" class="fnb-btn-muted" id="btnCancelOrderModal">Batal</button>
+                    <button type="submit" class="fnb-btn-confirm" id="btnSubmitOrder">Kirim Pesanan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notifikasi Ringan -->
+    <div id="fnbToast" class="fnb-toast"></div>
+
+</body>
+</html>

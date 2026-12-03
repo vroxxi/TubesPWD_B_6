@@ -3,91 +3,10 @@
  * Selaras warna, tipografi, dan proporsi dengan css/style.css
  * ========================================================= */
 
-/* Menu Profile aktif: tetap ikuti .side-nav > a.active dari style.css + aksen garis ungu kiri */
-.profile-page .side-nav > a.profile-nav-active {
-    position: relative;
-}
-
-.profile-page .side-nav > a.profile-nav-active::before {
-    content: "";
-    position: absolute;
-    left: -27px;
-    top: 6px;
-    bottom: 6px;
-    width: 3px;
-    border-radius: 0 3px 3px 0;
-    background: var(--purple);
-    box-shadow: 0 0 12px rgba(150, 121, 237, 0.75);
-}
-
-.profile-page .side-nav > a.profile-nav-active .nav-icon {
-    color: var(--purple-light);
-}
-
-.profile-page .logout-form-inner {
-    width: 100%;
-}
-
-.profile-page .logout-button {
-    cursor: pointer;
-}
-
-/* Topbar Info User (selaras tinggi topbar 94px dari style.css) */
-.topbar-user {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-}
-
-.topbar-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: #1b1a2b;
-    border: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    flex-shrink: 0;
-}
-
-.topbar-avatar-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.topbar-avatar-initial {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--purple-light);
-    line-height: 1;
-}
-
-.topbar-user-info {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.3;
-}
-
-.topbar-user-name {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text);
-}
-
-.topbar-user-role {
-    font-size: 10px;
-    color: var(--muted);
-}
-
-/* Konten Utama Profile (proporsi selaras explore-content & auth-layout) */
+/* Konten Utama Profile (proporsi selaras halaman portal lainnya) */
 .profile-content {
     width: 100%;
     max-width: 1080px;
-    margin: 0 auto;
     padding: 34px 42px 56px;
 }
 
@@ -96,12 +15,12 @@
     color: #f3f2f7;
     font-size: 28px;
     font-weight: 800;
-    letter-spacing: -0.8px;
+    letter-spacing: -0.6px;
     line-height: 1.2;
 }
 
 .title-accent {
-    color: #b39bf2;
+    color: var(--purple);
 }
 
 /* Notifikasi (warna selaras .auth-page .alert di style.css) */
@@ -186,7 +105,7 @@
     margin: 4px auto 18px;
     border-radius: 50%;
     overflow: hidden;
-    background: #d9d9d9;
+    background: #1b1a2b;
     border: 3px solid var(--border);
 }
 
@@ -326,10 +245,6 @@
     color: #ffc2c7;
 }
 
-.btn-save {
-    padding: 0 22px;
-}
-
 .btn-cancel {
     height: 42px;
     padding: 0 14px;
@@ -402,14 +317,14 @@
 }
 
 .profile-page .form-input:focus {
-    border-color: var(--purple) !important;
-    outline: 2px solid rgba(150, 121, 237, 0.18) !important;
+    border-color: var(--purple);
+    outline: 2px solid rgba(150, 121, 237, 0.18);
     outline-offset: 1px;
 }
 
 .profile-page .form-input.input-error {
-    border-color: #c34f58 !important;
-    outline: 2px solid rgba(228, 93, 104, 0.2) !important;
+    border-color: #c34f58;
+    outline: 2px solid rgba(228, 93, 104, 0.2);
 }
 
 /* Susunan Horizontal: Keamanan & Password */
@@ -476,8 +391,8 @@
 }
 
 @media (max-width: 900px) {
-    .profile-page .side-nav > a.profile-nav-active::before {
-        left: -13px;
+    .profile-content {
+        padding: 28px 24px 44px;
     }
 }
 

@@ -29,13 +29,13 @@ $userRoleDisplay = 'Player';
 $isAdmin = false;
 
 try {
-    $stmtUser = $pdo->prepare('SELECT id_pengguna, nama_lengkap, username, email, role, foto FROM pengguna WHERE id_pengguna = :id LIMIT 1');
+    $stmtUser = $pdo->prepare('SELECT nama_lengkap, username, role, foto FROM pengguna WHERE id_pengguna = :id LIMIT 1');
     $stmtUser->execute(['id' => $userId]);
     $pengguna = $stmtUser->fetch();
 } catch (PDOException $e) {
     // Fallback jika kolom foto belum ditambahkan pada tabel pengguna
     try {
-        $stmtUser = $pdo->prepare('SELECT id_pengguna, nama_lengkap, username, email, role FROM pengguna WHERE id_pengguna = :id LIMIT 1');
+        $stmtUser = $pdo->prepare('SELECT nama_lengkap, username, role FROM pengguna WHERE id_pengguna = :id LIMIT 1');
         $stmtUser->execute(['id' => $userId]);
         $pengguna = $stmtUser->fetch();
     } catch (PDOException $e2) {
@@ -43,28 +43,32 @@ try {
     }
 }
 
-if ($pengguna) {
-    $userRole = strtolower(trim((string) ($pengguna['role'] ?? 'pelanggan')));
-    $isAdmin = ($userRole === 'admin');
-    $userRoleDisplay = ($userRole === 'pelanggan' || $userRole === '') ? 'Player' : ucfirst($userRole);
+if (!$pengguna) {
+    unset($_SESSION['user_id']);
+    header('Location: login.php', true, 303);
+    exit;
+}
 
-    $fotoDb = trim((string) ($pengguna['foto'] ?? ''));
-    if ($fotoDb !== '' && $fotoDb !== 'default' && $fotoDb !== 'default.png' && $fotoDb !== 'default-avatar.svg') {
-        $safeName = basename($fotoDb);
-        $fullPath = __DIR__ . '/uploads/profiles/' . $safeName;
-        if (file_exists($fullPath) && is_file($fullPath)) {
-            $photoSrc = 'uploads/profiles/' . $safeName;
-            $hasCustomPhoto = true;
-        }
-    }
+$userRole = strtolower(trim((string) ($pengguna['role'] ?? 'pelanggan')));
+$isAdmin = ($userRole === 'admin');
+$userRoleDisplay = ($userRole === 'pelanggan' || $userRole === '') ? 'Player' : ucfirst($userRole);
 
-    $sourceName = trim((string) ($pengguna['nama_lengkap'] ?? ''));
-    if ($sourceName === '') {
-        $sourceName = trim((string) ($pengguna['username'] ?? ''));
+$fotoDb = trim((string) ($pengguna['foto'] ?? ''));
+if ($fotoDb !== '' && $fotoDb !== 'default' && $fotoDb !== 'default.png' && $fotoDb !== 'default-avatar.svg') {
+    $safeName = basename($fotoDb);
+    $fullPath = __DIR__ . '/uploads/profiles/' . $safeName;
+    if (file_exists($fullPath) && is_file($fullPath)) {
+        $photoSrc = 'uploads/profiles/' . $safeName;
+        $hasCustomPhoto = true;
     }
-    if ($sourceName !== '') {
-        $userInitial = strtoupper(substr($sourceName, 0, 1));
-    }
+}
+
+$sourceName = trim((string) ($pengguna['nama_lengkap'] ?? ''));
+if ($sourceName === '') {
+    $sourceName = trim((string) ($pengguna['username'] ?? ''));
+}
+if ($sourceName !== '') {
+    $userInitial = strtoupper(substr($sourceName, 0, 1));
 }
 
 /* 3. Handle POST: Konfirmasi Booking dari Member */
@@ -83,7 +87,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && input('action') === 'book_pc') {
 
     if (
         $pcId <= 0
-        || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $tglBooking)
+        || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $tglBooking, $dateMatch)
+        || !checkdate((int) $dateMatch[2], (int) $dateMatch[3], (int) $dateMatch[1])
         || $jamMulai < 0
         || $jamMulai > 23
         || !in_array($durasi, [1, 2, 3, 6], true)
@@ -103,6 +108,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && input('action') === 'book_pc') {
     $waktuSelesai = date('Y-m-d H:i:s', $startTs + ($durasi * 3600));
 
     try {
+        // Cek kolom pada tabel booking sebelum memulai transaksi agar lock tetap singkat
+        $bookingCols = $pdo->query('SHOW COLUMNS FROM booking')->fetchAll(PDO::FETCH_COLUMN);
+        $hasKodeBooking = in_array('kode_booking', $bookingCols, true);
+        $hasTarifCol = in_array('tarif_per_jam', $bookingCols, true);
+
         $pdo->beginTransaction();
 
         // Lock record PC untuk mencegah double booking bersamaan
@@ -131,16 +141,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && input('action') === 'book_pc') {
         // Generate kode booking unik
         $kodeBooking = 'BK-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
 
-        // Cek kolom pada tabel booking agar kompatibel dengan kedua versi SQL
-        $bookingCols = $pdo->query('SHOW COLUMNS FROM booking')->fetchAll(PDO::FETCH_COLUMN);
-        $hasKodeBooking = in_array('kode_booking', $bookingCols, true);
-        $hasTarifCol = in_array('tarif_per_jam', $bookingCols, true);
-
         // 1. Simpan ke tabel booking
         if ($hasKodeBooking && $hasTarifCol) {
             $stmtBook = $pdo->prepare(
-                'INSERT INTO booking (kode_booking, id_pengguna, id_meja, waktu_mulai, waktu_selesai, tarif_per_jam, total_biaya, status)
-                 VALUES (:kode, :id_user, :id_meja, :mulai, :selesai, :tarif, :total, "dipesan")'
+                "INSERT INTO booking (kode_booking, id_pengguna, id_meja, waktu_mulai, waktu_selesai, tarif_per_jam, total_biaya, status)
+                 VALUES (:kode, :id_user, :id_meja, :mulai, :selesai, :tarif, :total, 'dipesan')"
             );
             $stmtBook->execute([
                 'kode' => $kodeBooking,
@@ -153,8 +158,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && input('action') === 'book_pc') {
             ]);
         } else {
             $stmtBook = $pdo->prepare(
-                'INSERT INTO booking (id_pengguna, id_meja, waktu_mulai, waktu_selesai, total_biaya, status)
-                 VALUES (:id_user, :id_meja, :mulai, :selesai, :total, "dipesan")'
+                "INSERT INTO booking (id_pengguna, id_meja, waktu_mulai, waktu_selesai, total_biaya, status)
+                 VALUES (:id_user, :id_meja, :mulai, :selesai, :total, 'dipesan')"
             );
             $stmtBook->execute([
                 'id_user' => $userId,
@@ -166,7 +171,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && input('action') === 'book_pc') {
         }
 
         // 2. Ubah status PC di tabel meja_pc menjadi 'dipakai'
-        $stmtUpdPc = $pdo->prepare('UPDATE meja_pc SET status = "dipakai" WHERE id_meja = :id');
+        $stmtUpdPc = $pdo->prepare("UPDATE meja_pc SET status = 'dipakai' WHERE id_meja = :id");
         $stmtUpdPc->execute(['id' => $pcId]);
 
         $pdo->commit();
@@ -174,7 +179,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && input('action') === 'book_pc') {
         $_SESSION['booking_success'] = 'Booking ' . $pcData['nomor_meja'] . ' berhasil dikonfirmasi! Kode Booking: ' . $kodeBooking;
         header('Location: booking.php', true, 303);
         exit;
-    } catch (Exception $ex) {
+    } catch (Throwable $ex) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
@@ -185,13 +190,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && input('action') === 'book_pc') {
     }
 }
 
-/* 4. Ambil Daftar Semua PC dari Database untuk Dirender ke Peta/Denah */
+/* 4. Ambil Daftar Semua PC dari Database untuk Dirender ke Peta/Denah
+ *    Diurutkan berdasarkan tipe/kategori (Reguler -> VIP -> VVIP), lalu nomor PC */
 $computers = [];
 try {
     $stmtPcs = $pdo->query(
         "SELECT id_meja, nomor_meja, kategori, tarif_per_jam, status
          FROM meja_pc
-         ORDER BY CAST(SUBSTRING_INDEX(nomor_meja, '-', -1) AS UNSIGNED) ASC,
+         ORDER BY FIELD(LOWER(TRIM(kategori)), 'reguler', 'vip', 'vvip'),
+                  CAST(SUBSTRING_INDEX(nomor_meja, '-', -1) AS UNSIGNED) ASC,
+                  nomor_meja ASC,
                   id_meja ASC"
     );
     $computers = $stmtPcs->fetchAll();
@@ -202,6 +210,7 @@ try {
             "SELECT id_meja, nomor_meja, tarif_per_jam, status
              FROM meja_pc
              ORDER BY CAST(SUBSTRING_INDEX(nomor_meja, '-', -1) AS UNSIGNED) ASC,
+                      nomor_meja ASC,
                       id_meja ASC"
         );
         $computers = $stmtPcs->fetchAll();
@@ -228,9 +237,9 @@ foreach ($computers as $pc) {
         $katRaw = strtolower(trim((string) $pc['kategori']));
         $typeLabel = ($katRaw === 'vip') ? 'VIP' : (($katRaw === 'vvip') ? 'VVIP' : 'Reguler');
     } else {
-        if ($tarif >= 12000 || $idMeja >= 11) {
+        if ($tarif >= 16000 || $idMeja >= 9) {
             $typeLabel = 'VVIP';
-        } elseif ($tarif >= 8000 || $idMeja >= 7) {
+        } elseif ($tarif >= 12000 || $idMeja >= 7) {
             $typeLabel = 'VIP';
         } else {
             $typeLabel = 'Reguler';
@@ -245,6 +254,23 @@ foreach ($computers as $pc) {
         'status' => $statusNorm
     ];
 }
+
+// Pastikan urutan akhir selalu berkelompok sesuai tipe: Reguler -> VIP -> VVIP, lalu nomor PC
+$typeOrder = ['Reguler' => 1, 'VIP' => 2, 'VVIP' => 3];
+usort($jsPcs, static function (array $a, array $b) use ($typeOrder): int {
+    $rankA = $typeOrder[$a['type']] ?? 99;
+    $rankB = $typeOrder[$b['type']] ?? 99;
+    if ($rankA !== $rankB) {
+        return $rankA <=> $rankB;
+    }
+
+    $numCompare = strnatcasecmp($a['name'], $b['name']);
+    if ($numCompare !== 0) {
+        return $numCompare;
+    }
+
+    return $a['id'] <=> $b['id'];
+});
 
 $todayDate = date('Y-m-d');
 

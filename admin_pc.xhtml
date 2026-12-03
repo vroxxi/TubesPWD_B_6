@@ -6,8 +6,8 @@
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Kelola PC | Smart Warnet</title>
-    <link rel="stylesheet" type="text/css" href="css/style.css" />
-    <link rel="stylesheet" type="text/css" href="css/admin.css" />
+    <link rel="stylesheet" type="text/css" href="css/style.css?v=<?php echo (int) @filemtime(__DIR__ . '/css/style.css'); ?>" />
+    <link rel="stylesheet" type="text/css" href="css/admin.css?v=<?php echo (int) @filemtime(__DIR__ . '/css/admin.css'); ?>" />
 </head>
 <body class="portal-body admin-page">
     <div class="sidebar">
@@ -19,16 +19,18 @@
         <div class="side-nav">
             <a href="index.php"><span class="nav-icon">&#10022;</span>Explore</a>
             <a href="booking.php"><span class="nav-icon">&#9638;</span>Booking PC</a>
-            <a href="fnb.php"><span class="nav-icon">&#9832;</span>Food &amp; drinks</a>
-            <a class="profile-nav" href="profile.php"><span class="nav-icon">&#9679;</span>Profile</a>
-            <a class="admin-nav active" href="admin_pc.php"><span class="nav-icon">&#9881;</span>Kelola PC</a>
-            <a class="admin-nav" href="admin_fnb.php"><span class="nav-icon">&#9832;</span>Kelola F&amp;B</a>
+            <a href="fnb.php"><span class="nav-icon">&#9832;</span>Food &amp; Drinks</a>
+            <a href="profile.php"><span class="nav-icon">&#9679;</span>Profile</a>
+            <a class="active" href="admin_pc.php"><span class="nav-icon">&#9881;</span>Kelola PC</a>
+            <a href="admin_fnb.php"><span class="nav-icon">&#9832;</span>Kelola F&amp;B</a>
             <form class="logout-form" action="index.php" method="post">
-                <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>" />
-                <input type="hidden" name="aksi" value="logout" />
-                <button type="submit" class="nav-logout logout-button">
-                    <span class="nav-icon">&#8677;</span>Logout
-                </button>
+                <div class="logout-form-inner">
+                    <input type="hidden" name="csrf" value="<?php echo e($_SESSION['csrf']); ?>" />
+                    <input type="hidden" name="aksi" value="logout" />
+                    <button type="submit" class="nav-logout logout-button">
+                        <span class="nav-icon">&#8677;</span>Logout
+                    </button>
+                </div>
             </form>
         </div>
     </div>
@@ -37,103 +39,156 @@
         <div class="topbar">
             <span>Smart Warnet</span><span class="crumb-separator">/</span>
             <strong>Kelola PC</strong>
-            <div class="topbar-action"><?= e((string) $adminUser['nama_lengkap']) ?> (Admin)</div>
+            <div class="topbar-action">
+                <a class="topbar-user" href="profile.php">
+                    <span class="topbar-avatar">
+                        <?php if ($adminHasPhoto): ?>
+                            <img src="<?php echo e($adminPhotoSrc); ?>"
+                                 alt="Avatar <?php echo e($adminName); ?>"
+                                 class="topbar-avatar-img" />
+                        <?php else: ?>
+                            <span class="topbar-avatar-initial"><?php echo e($adminInitial); ?></span>
+                        <?php endif; ?>
+                    </span>
+                    <span class="topbar-user-info">
+                        <span class="topbar-user-name"><?php echo e($adminName); ?></span>
+                        <span class="topbar-user-role">Admin</span>
+                    </span>
+                </a>
+            </div>
         </div>
 
-        <main class="admin-content">
-            <header class="admin-heading">
+        <div class="admin-content">
+            <div class="admin-heading">
                 <p class="admin-eyebrow">ADMINISTRATION</p>
                 <h1>Kelola <span>PC</span></h1>
                 <p>Tambah, ubah, dan hapus unit PC yang tersedia untuk booking.</p>
-            </header>
+            </div>
 
             <?php foreach ($errors as $error): ?>
-                <div class="admin-alert admin-alert-error"><?= e($error) ?></div>
+                <div class="admin-alert admin-alert-error"><?php echo e($error); ?></div>
             <?php endforeach; ?>
             <?php if ($success !== ''): ?>
-                <div class="admin-alert admin-alert-success"><?= e($success) ?></div>
+                <div class="admin-alert admin-alert-success"><?php echo e($success); ?></div>
             <?php endif; ?>
 
-            <section class="admin-card">
-                <h2><?= $editingId > 0 ? 'Edit PC' : 'Tambah PC' ?></h2>
+            <div class="admin-card">
+                <div class="admin-card-heading">
+                    <h2><?php echo $editingId > 0 ? 'Edit PC' : 'Tambah PC'; ?></h2>
+                    <a class="admin-button admin-button-muted admin-button-small" href="booking.php">Lihat Denah Booking</a>
+                </div>
                 <form class="admin-form" action="admin_pc.php" method="post">
-                    <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>" />
-                    <input type="hidden" name="aksi" value="<?= $editingId > 0 ? 'update' : 'create' ?>" />
-                    <?php if ($editingId > 0): ?>
-                        <input type="hidden" name="id" value="<?= (int) $editingId ?>" />
-                    <?php endif; ?>
+                    <div class="admin-hidden">
+                        <input type="hidden" name="csrf" value="<?php echo e($_SESSION['csrf']); ?>" />
+                        <input type="hidden" name="aksi" value="<?php echo $editingId > 0 ? 'update' : 'create'; ?>" />
+                        <?php if ($editingId > 0): ?>
+                            <input type="hidden" name="id" value="<?php echo (int) $editingId; ?>" />
+                        <?php endif; ?>
+                    </div>
                     <div class="admin-form-grid">
                         <div class="admin-field">
                             <label for="nomor_meja">Nomor PC</label>
                             <input id="nomor_meja" name="nomor_meja" type="text" maxlength="10"
-                                   value="<?= e((string) $form['nomor_meja']) ?>" required="required" />
+                                   value="<?php echo e((string) $form['nomor_meja']); ?>" />
                         </div>
+                        <?php if ($hasKategoriCol): ?>
+                            <div class="admin-field">
+                                <label for="kategori">Tipe / Kategori</label>
+                                <select id="kategori" name="kategori">
+                                    <?php foreach ($categories as $category): ?>
+                                        <option value="<?php echo e($category); ?>"
+                                            <?php echo $form['kategori'] === $category ? 'selected="selected"' : ''; ?>>
+                                            <?php echo e(admin_pc_category_label($category)); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                        <?php endif; ?>
                         <div class="admin-field">
                             <label for="tarif_per_jam">Tarif per jam (Rp)</label>
-                            <input id="tarif_per_jam" name="tarif_per_jam" type="number" min="0"
-                                   step="0.01" value="<?= e((string) $form['tarif_per_jam']) ?>"
-                                   required="required" />
+                            <input id="tarif_per_jam" name="tarif_per_jam" type="text"
+                                   value="<?php echo e((string) $form['tarif_per_jam']); ?>" />
                         </div>
                         <div class="admin-field">
                             <label for="status">Status</label>
-                            <select id="status" name="status" required="required">
+                            <select id="status" name="status">
                                 <?php foreach ($statuses as $status): ?>
-                                    <option value="<?= e($status) ?>"
-                                        <?= $form['status'] === $status ? 'selected="selected"' : '' ?>>
-                                        <?= e(ucfirst($status)) ?>
+                                    <option value="<?php echo e($status); ?>"
+                                        <?php echo $form['status'] === $status ? 'selected="selected"' : ''; ?>>
+                                        <?php echo e(ucfirst($status)); ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
                         <div class="admin-field admin-field-wide">
                             <label for="spesifikasi">Spesifikasi</label>
-                            <textarea id="spesifikasi" name="spesifikasi" rows="3"
-                                      required="required"><?= e((string) $form['spesifikasi']) ?></textarea>
+                            <textarea id="spesifikasi" name="spesifikasi" rows="3" cols="40"><?php echo e((string) $form['spesifikasi']); ?></textarea>
                         </div>
                     </div>
                     <div class="admin-form-actions">
                         <button class="admin-button" type="submit">
-                            <?= $editingId > 0 ? 'Simpan Perubahan' : 'Tambah PC' ?>
+                            <?php echo $editingId > 0 ? 'Simpan Perubahan' : 'Tambah PC'; ?>
                         </button>
                         <?php if ($editingId > 0): ?>
                             <a class="admin-button admin-button-muted" href="admin_pc.php">Batal</a>
                         <?php endif; ?>
                     </div>
                 </form>
-            </section>
+            </div>
 
-            <section class="admin-card">
+            <div class="admin-card">
                 <div class="admin-card-heading">
                     <h2>Daftar PC</h2>
-                    <span><?= count($pcs) ?> unit</span>
+                    <span><?php echo count($pcs); ?> unit</span>
                 </div>
                 <div class="admin-table-wrap">
                     <table class="admin-table">
                         <thead>
                             <tr>
-                                <th>Nomor</th><th>Spesifikasi</th><th>Tarif / jam</th>
-                                <th>Status</th><th>Aksi</th>
+                                <th>Nomor</th>
+                                <?php if ($hasKategoriCol): ?>
+                                    <th>Tipe</th>
+                                <?php endif; ?>
+                                <th>Spesifikasi</th>
+                                <th>Tarif / jam</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <?php if (!$pcs): ?>
-                                <tr><td colspan="5" class="admin-empty">Belum ada data PC.</td></tr>
+                            <?php if (empty($pcs)): ?>
+                                <tr><td colspan="<?php echo $hasKategoriCol ? 6 : 5; ?>" class="admin-empty">Belum ada data PC.</td></tr>
                             <?php endif; ?>
                             <?php foreach ($pcs as $pc): ?>
+                                <?php
+                                    $stRaw = strtolower(trim((string) $pc['status']));
+                                    if ($stRaw === 'tersedia') {
+                                        $stClass = 'admin-status-selesai';
+                                    } elseif ($stRaw === 'dipakai') {
+                                        $stClass = 'admin-status-dibatalkan';
+                                    } else {
+                                        $stClass = 'admin-status-menunggu';
+                                    }
+                                ?>
                                 <tr>
-                                    <td><?= e((string) $pc['nomor_meja']) ?></td>
-                                    <td><?= e((string) $pc['spesifikasi']) ?></td>
-                                    <td>Rp <?= e(number_format((float) $pc['tarif_per_jam'], 0, ',', '.')) ?></td>
-                                    <td><span class="admin-status"><?= e((string) $pc['status']) ?></span></td>
+                                    <td class="admin-nowrap"><strong><?php echo e((string) $pc['nomor_meja']); ?></strong></td>
+                                    <?php if ($hasKategoriCol): ?>
+                                        <td><span class="admin-order-seat"><?php echo e(admin_pc_category_label((string) ($pc['kategori'] ?? 'reguler'))); ?></span></td>
+                                    <?php endif; ?>
+                                    <td><?php echo e((string) $pc['spesifikasi']); ?></td>
+                                    <td class="admin-nowrap">Rp <?php echo e(number_format((float) $pc['tarif_per_jam'], 0, ',', '.')); ?></td>
+                                    <td><span class="admin-status <?php echo e($stClass); ?>"><?php echo e(ucfirst($stRaw)); ?></span></td>
                                     <td class="admin-actions">
                                         <a class="admin-button admin-button-small"
-                                           href="admin_pc.php?edit=<?= (int) $pc['id_meja'] ?>">Edit</a>
+                                           href="admin_pc.php?edit=<?php echo (int) $pc['id_meja']; ?>">Edit</a>
                                         <form action="admin_pc.php" method="post">
-                                            <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>" />
-                                            <input type="hidden" name="aksi" value="delete" />
-                                            <input type="hidden" name="id" value="<?= (int) $pc['id_meja'] ?>" />
-                                            <button class="admin-button admin-button-danger admin-button-small"
-                                                    type="submit">Hapus</button>
+                                            <div class="admin-inline-wrap">
+                                                <input type="hidden" name="csrf" value="<?php echo e($_SESSION['csrf']); ?>" />
+                                                <input type="hidden" name="aksi" value="delete" />
+                                                <input type="hidden" name="id" value="<?php echo (int) $pc['id_meja']; ?>" />
+                                                <button class="admin-button admin-button-danger admin-button-small"
+                                                        type="submit">Hapus</button>
+                                            </div>
                                         </form>
                                     </td>
                                 </tr>
@@ -141,8 +196,8 @@
                         </tbody>
                     </table>
                 </div>
-            </section>
-        </main>
+            </div>
+        </div>
     </div>
 </body>
 </html>

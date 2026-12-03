@@ -36,8 +36,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         try {
             $hash = password_hash($password, PASSWORD_DEFAULT);
-            $localPart = strstr($email, '@', true);
-            $username = strtolower(preg_replace('/[^a-z0-9]/', '', $localPart));
+            $localPart = (string) strstr($email, '@', true);
+            $username = strtolower((string) preg_replace('/[^a-z0-9]/', '', $localPart));
 
             if ($username === '') {
                 $username = 'pengguna';

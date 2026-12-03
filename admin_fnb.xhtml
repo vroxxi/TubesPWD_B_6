@@ -6,8 +6,8 @@
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Kelola F&amp;B | Smart Warnet</title>
-    <link rel="stylesheet" type="text/css" href="css/style.css" />
-    <link rel="stylesheet" type="text/css" href="css/admin.css" />
+    <link rel="stylesheet" type="text/css" href="css/style.css?v=<?php echo (int) @filemtime(__DIR__ . '/css/style.css'); ?>" />
+    <link rel="stylesheet" type="text/css" href="css/admin.css?v=<?php echo (int) @filemtime(__DIR__ . '/css/admin.css'); ?>" />
 </head>
 <body class="portal-body admin-page">
     <div class="sidebar">
@@ -19,16 +19,18 @@
         <div class="side-nav">
             <a href="index.php"><span class="nav-icon">&#10022;</span>Explore</a>
             <a href="booking.php"><span class="nav-icon">&#9638;</span>Booking PC</a>
-            <a href="fnb.php"><span class="nav-icon">&#9832;</span>Food &amp; drinks</a>
-            <a class="profile-nav" href="profile.php"><span class="nav-icon">&#9679;</span>Profile</a>
-            <a class="admin-nav" href="admin_pc.php"><span class="nav-icon">&#9881;</span>Kelola PC</a>
-            <a class="admin-nav active" href="admin_fnb.php"><span class="nav-icon">&#9832;</span>Kelola F&amp;B</a>
+            <a href="fnb.php"><span class="nav-icon">&#9832;</span>Food &amp; Drinks</a>
+            <a href="profile.php"><span class="nav-icon">&#9679;</span>Profile</a>
+            <a href="admin_pc.php"><span class="nav-icon">&#9881;</span>Kelola PC</a>
+            <a class="active" href="admin_fnb.php"><span class="nav-icon">&#9832;</span>Kelola F&amp;B</a>
             <form class="logout-form" action="index.php" method="post">
-                <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>" />
-                <input type="hidden" name="aksi" value="logout" />
-                <button type="submit" class="nav-logout logout-button">
-                    <span class="nav-icon">&#8677;</span>Logout
-                </button>
+                <div class="logout-form-inner">
+                    <input type="hidden" name="csrf" value="<?php echo e($_SESSION['csrf']); ?>" />
+                    <input type="hidden" name="aksi" value="logout" />
+                    <button type="submit" class="nav-logout logout-button">
+                        <span class="nav-icon">&#8677;</span>Logout
+                    </button>
+                </div>
             </form>
         </div>
     </div>
@@ -37,112 +39,226 @@
         <div class="topbar">
             <span>Smart Warnet</span><span class="crumb-separator">/</span>
             <strong>Kelola F&amp;B</strong>
-            <div class="topbar-action"><?= e((string) $adminUser['nama_lengkap']) ?> (Admin)</div>
+            <div class="topbar-action">
+                <a class="topbar-user" href="profile.php">
+                    <span class="topbar-avatar">
+                        <?php if ($adminHasPhoto): ?>
+                            <img src="<?php echo e($adminPhotoSrc); ?>"
+                                 alt="Avatar <?php echo e($adminName); ?>"
+                                 class="topbar-avatar-img" />
+                        <?php else: ?>
+                            <span class="topbar-avatar-initial"><?php echo e($adminInitial); ?></span>
+                        <?php endif; ?>
+                    </span>
+                    <span class="topbar-user-info">
+                        <span class="topbar-user-name"><?php echo e($adminName); ?></span>
+                        <span class="topbar-user-role">Admin</span>
+                    </span>
+                </a>
+            </div>
         </div>
 
-        <main class="admin-content">
-            <header class="admin-heading">
+        <div class="admin-content">
+            <div class="admin-heading">
                 <p class="admin-eyebrow">ADMINISTRATION</p>
                 <h1>Kelola <span>F&amp;B</span></h1>
-                <p>Atur menu, kategori, harga, stok, dan ketersediaan.</p>
-            </header>
+                <p>Atur menu, deskripsi, gambar, harga, ketersediaan, serta proses pesanan Food &amp; Drinks.</p>
+            </div>
+
+            <!-- Ringkasan Statistik F&B -->
+            <div class="admin-stats-grid">
+                <div class="admin-stat-card">
+                    <span class="admin-stat-label">Total Menu</span>
+                    <strong class="admin-stat-value"><?php echo count($menus); ?></strong>
+                    <span class="admin-stat-sub">Item terdaftar</span>
+                </div>
+                <div class="admin-stat-card">
+                    <span class="admin-stat-label">Siap Dipesan</span>
+                    <strong class="admin-stat-value admin-stat-green"><?php echo (int) $readyMenuCount; ?></strong>
+                    <span class="admin-stat-sub">Menu aktif tersedia</span>
+                </div>
+                <div class="admin-stat-card">
+                    <span class="admin-stat-label">Pesanan Aktif</span>
+                    <strong class="admin-stat-value admin-stat-amber"><?php echo (int) $activeOrdersCount; ?></strong>
+                    <span class="admin-stat-sub">Menunggu / sedang diproses</span>
+                </div>
+                <div class="admin-stat-card">
+                    <span class="admin-stat-label">Pendapatan F&amp;B</span>
+                    <strong class="admin-stat-value admin-stat-purple">
+                        Rp <?php echo e(number_format($totalRevenueFnb, 0, ',', '.')); ?>
+                    </strong>
+                    <span class="admin-stat-sub">Pesanan tidak dibatalkan</span>
+                </div>
+            </div>
 
             <?php foreach ($errors as $error): ?>
-                <div class="admin-alert admin-alert-error"><?= e($error) ?></div>
+                <div class="admin-alert admin-alert-error"><?php echo e($error); ?></div>
             <?php endforeach; ?>
             <?php if ($success !== ''): ?>
-                <div class="admin-alert admin-alert-success"><?= e($success) ?></div>
+                <div class="admin-alert admin-alert-success"><?php echo e($success); ?></div>
             <?php endif; ?>
 
-            <section class="admin-card">
-                <h2><?= $editingId > 0 ? 'Edit Menu' : 'Tambah Menu' ?></h2>
-                <form class="admin-form" action="admin_fnb.php" method="post">
-                    <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>" />
-                    <input type="hidden" name="aksi" value="<?= $editingId > 0 ? 'update' : 'create' ?>" />
-                    <?php if ($editingId > 0): ?>
-                        <input type="hidden" name="id" value="<?= (int) $editingId ?>" />
-                    <?php endif; ?>
+            <!-- Form Tambah / Edit Menu -->
+            <div class="admin-card">
+                <div class="admin-card-heading">
+                    <h2><?php echo $editingId > 0 ? 'Edit Menu' : 'Tambah Menu'; ?></h2>
+                    <a class="admin-button admin-button-muted admin-button-small" href="fnb.php">Lihat Halaman F&amp;B</a>
+                </div>
+                <form class="admin-form" action="admin_fnb.php" method="post" enctype="multipart/form-data">
+                    <div class="admin-hidden">
+                        <input type="hidden" name="csrf" value="<?php echo e($_SESSION['csrf']); ?>" />
+                        <input type="hidden" name="aksi" value="<?php echo $editingId > 0 ? 'update' : 'create'; ?>" />
+                        <?php if ($editingId > 0): ?>
+                            <input type="hidden" name="id" value="<?php echo (int) $editingId; ?>" />
+                            <input type="hidden" name="gambar_lama" value="<?php echo e((string) $form['gambar']); ?>" />
+                        <?php endif; ?>
+                    </div>
                     <div class="admin-form-grid">
                         <div class="admin-field">
                             <label for="nama_menu">Nama menu</label>
                             <input id="nama_menu" name="nama_menu" type="text" maxlength="100"
-                                   value="<?= e((string) $form['nama_menu']) ?>" required="required" />
+                                   value="<?php echo e((string) $form['nama_menu']); ?>" />
                         </div>
                         <div class="admin-field">
                             <label for="kategori">Kategori</label>
-                            <select id="kategori" name="kategori" required="required">
+                            <select id="kategori" name="kategori">
                                 <?php foreach ($categories as $category): ?>
-                                    <option value="<?= e($category) ?>"
-                                        <?= $form['kategori'] === $category ? 'selected="selected"' : '' ?>>
-                                        <?= e(ucfirst($category)) ?>
+                                    <option value="<?php echo e($category); ?>"
+                                        <?php echo $form['kategori'] === $category ? 'selected="selected"' : ''; ?>>
+                                        <?php echo e(admin_fnb_category_label($category)); ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
                         <div class="admin-field">
                             <label for="harga">Harga (Rp)</label>
-                            <input id="harga" name="harga" type="number" min="0" step="0.01"
-                                   value="<?= e((string) $form['harga']) ?>" required="required" />
-                        </div>
-                        <div class="admin-field">
-                            <label for="stok">Stok</label>
-                            <input id="stok" name="stok" type="number" min="0" step="1"
-                                   value="<?= e((string) $form['stok']) ?>" required="required" />
+                            <input id="harga" name="harga" type="text"
+                                   value="<?php echo e((string) $form['harga']); ?>" />
                         </div>
                         <div class="admin-field">
                             <label for="tersedia">Ketersediaan</label>
-                            <select id="tersedia" name="tersedia" required="required">
-                                <option value="1" <?= $form['tersedia'] === '1' ? 'selected="selected"' : '' ?>>Tersedia</option>
-                                <option value="0" <?= $form['tersedia'] === '0' ? 'selected="selected"' : '' ?>>Tidak tersedia</option>
+                            <select id="tersedia" name="tersedia">
+                                <option value="1" <?php echo $form['tersedia'] === '1' ? 'selected="selected"' : ''; ?>>Tersedia</option>
+                                <option value="0" <?php echo $form['tersedia'] === '0' ? 'selected="selected"' : ''; ?>>Tidak tersedia</option>
                             </select>
                         </div>
+                        <?php if ($hasGambarCol): ?>
+                            <div class="admin-field">
+                                <label for="gambar">Gambar Menu (Opsional, kosongkan untuk gambar default kategori)</label>
+                                <input id="gambar" name="gambar" type="file" accept="image/jpeg,image/png,image/webp" />
+                                <?php if ($editingId > 0): ?>
+                                    <?php $editPreviewImg = admin_fnb_resolve_image($form['gambar'], (string) $form['nama_menu'], (string) $form['kategori']); ?>
+                                    <div class="admin-current-thumb">
+                                        <img src="<?php echo e($editPreviewImg); ?>"
+                                             alt="Preview <?php echo e((string) $form['nama_menu']); ?>" />
+                                        <?php if (!admin_fnb_is_default_image($editPreviewImg)): ?>
+                                            <label class="admin-checkbox-row" for="hapus_gambar">
+                                                <input id="hapus_gambar" type="checkbox" name="hapus_gambar" value="1" />
+                                                <span>Ganti ke gambar default kategori</span>
+                                            </label>
+                                        <?php else: ?>
+                                            <span class="admin-menu-desc">Menggunakan gambar default kategori</span>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
+                        <?php if ($hasDeskripsiCol): ?>
+                            <div class="admin-field admin-field-wide">
+                                <label for="deskripsi">Deskripsi Menu</label>
+                                <textarea id="deskripsi" name="deskripsi" rows="2" cols="40"><?php echo e((string) $form['deskripsi']); ?></textarea>
+                            </div>
+                        <?php endif; ?>
                     </div>
                     <div class="admin-form-actions">
                         <button class="admin-button" type="submit">
-                            <?= $editingId > 0 ? 'Simpan Perubahan' : 'Tambah Menu' ?>
+                            <?php echo $editingId > 0 ? 'Simpan Perubahan' : 'Tambah Menu'; ?>
                         </button>
                         <?php if ($editingId > 0): ?>
                             <a class="admin-button admin-button-muted" href="admin_fnb.php">Batal</a>
                         <?php endif; ?>
                     </div>
                 </form>
-            </section>
+            </div>
 
-            <section class="admin-card">
+            <!-- Daftar Pesanan F&B dari Pelanggan -->
+            <div class="admin-card" id="daftarPesanan">
                 <div class="admin-card-heading">
-                    <h2>Daftar Menu</h2>
-                    <span><?= count($menus) ?> item</span>
+                    <h2>Pesanan F&amp;B Masuk</h2>
+                    <span><?php echo count($orders); ?> pesanan ditampilkan</span>
                 </div>
                 <div class="admin-table-wrap">
                     <table class="admin-table">
                         <thead>
                             <tr>
-                                <th>Nama</th><th>Kategori</th><th>Harga</th>
-                                <th>Stok</th><th>Ketersediaan</th><th>Aksi</th>
+                                <th>Kode &amp; Waktu</th>
+                                <th>Meja &amp; Pelanggan</th>
+                                <th>Rincian Item</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                                <th>Perbarui Status</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <?php if (!$menus): ?>
-                                <tr><td colspan="6" class="admin-empty">Belum ada data menu.</td></tr>
-                            <?php endif; ?>
-                            <?php foreach ($menus as $menu): ?>
+                            <?php if (empty($orders)): ?>
                                 <tr>
-                                    <td><?= e((string) $menu['nama_menu']) ?></td>
-                                    <td><?= e(ucfirst((string) $menu['kategori'])) ?></td>
-                                    <td>Rp <?= e(number_format((float) $menu['harga'], 0, ',', '.')) ?></td>
-                                    <td><?= (int) $menu['stok'] ?></td>
-                                    <td><span class="admin-status">
-                                        <?= (int) $menu['tersedia'] === 1 ? 'Tersedia' : 'Tidak tersedia' ?>
-                                    </span></td>
-                                    <td class="admin-actions">
-                                        <a class="admin-button admin-button-small"
-                                           href="admin_fnb.php?edit=<?= (int) $menu['id_menu'] ?>">Edit</a>
-                                        <form action="admin_fnb.php" method="post">
-                                            <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>" />
-                                            <input type="hidden" name="aksi" value="delete" />
-                                            <input type="hidden" name="id" value="<?= (int) $menu['id_menu'] ?>" />
-                                            <button class="admin-button admin-button-danger admin-button-small"
-                                                    type="submit">Hapus</button>
+                                    <td colspan="6" class="admin-empty">Belum ada pesanan F&amp;B masuk.</td>
+                                </tr>
+                            <?php endif; ?>
+                            <?php foreach ($orders as $ord): ?>
+                                <?php $ordStatus = (string) $ord['status']; ?>
+                                <tr>
+                                    <td>
+                                        <div class="admin-menu-name"><?php echo e((string) $ord['kode_pesanan']); ?></div>
+                                        <div class="admin-menu-desc">
+                                            <?php $ordTs = strtotime((string) $ord['waktu_pesan']); ?>
+                                            <?php echo $ordTs !== false ? e(date('d M Y, H:i', $ordTs)) . ' WIB' : '-'; ?>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="admin-order-seat"><?php echo e((string) $ord['nomor_meja']); ?></span>
+                                        <div class="admin-menu-desc">
+                                            <?php echo e((string) $ord['nama_lengkap']); ?> (@<?php echo e((string) $ord['username']); ?>)
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="admin-order-items">
+                                            <?php foreach ($ord['items'] as $it): ?>
+                                                <span class="admin-order-chip">
+                                                    <?php echo (int) $it['jumlah']; ?>x <?php echo e((string) $it['nama_menu']); ?>
+                                                </span>
+                                            <?php endforeach; ?>
+                                        </div>
+                                        <?php if (trim((string) ($ord['catatan'] ?? '')) !== ''): ?>
+                                            <div class="admin-order-note">
+                                                Catatan: <?php echo e((string) $ord['catatan']); ?>
+                                            </div>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="admin-nowrap">
+                                        <strong>Rp <?php echo e(number_format((float) $ord['total_harga'], 0, ',', '.')); ?></strong>
+                                    </td>
+                                    <td>
+                                        <span class="admin-status admin-status-<?php echo e($ordStatus); ?>">
+                                            <?php echo e(admin_fnb_status_label($ordStatus)); ?>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <form class="admin-status-form" action="admin_fnb.php" method="post">
+                                            <div class="admin-status-form-inner">
+                                                <input type="hidden" name="csrf" value="<?php echo e($_SESSION['csrf']); ?>" />
+                                                <input type="hidden" name="aksi" value="update_order_status" />
+                                                <input type="hidden" name="id_pesanan" value="<?php echo (int) $ord['id_pesanan']; ?>" />
+                                                <select name="status" class="admin-inline-select">
+                                                    <?php foreach ($orderStatuses as $st): ?>
+                                                        <option value="<?php echo e($st); ?>"
+                                                            <?php echo $ordStatus === $st ? 'selected="selected"' : ''; ?>>
+                                                            <?php echo e(admin_fnb_status_label($st)); ?>
+                                                        </option>
+                                                    <?php endforeach; ?>
+                                                </select>
+                                                <button type="submit" class="admin-button admin-button-small">Simpan</button>
+                                            </div>
                                         </form>
                                     </td>
                                 </tr>
@@ -150,8 +266,81 @@
                         </tbody>
                     </table>
                 </div>
-            </section>
-        </main>
+            </div>
+
+            <!-- Daftar Menu F&B -->
+            <div class="admin-card">
+                <div class="admin-card-heading">
+                    <h2>Daftar Menu</h2>
+                    <span><?php echo count($menus); ?> item</span>
+                </div>
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Menu</th>
+                                <th>Kategori</th>
+                                <th>Harga</th>
+                                <th>Ketersediaan</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (empty($menus)): ?>
+                                <tr><td colspan="5" class="admin-empty">Belum ada data menu.</td></tr>
+                            <?php endif; ?>
+                            <?php foreach ($menus as $menu): ?>
+                                <?php
+                                    $thumbUrl = admin_fnb_resolve_image(
+                                        $menu['gambar'] ?? null,
+                                        (string) $menu['nama_menu'],
+                                        (string) $menu['kategori']
+                                    );
+                                    $isAvail = ((int) $menu['tersedia'] === 1);
+                                    $availClass = $isAvail ? 'admin-status-selesai' : 'admin-status-dibatalkan';
+                                    $availText = $isAvail ? 'Tersedia' : 'Tidak tersedia';
+                                ?>
+                                <tr>
+                                    <td>
+                                        <div class="admin-menu-cell">
+                                            <img class="admin-menu-thumb"
+                                                 src="<?php echo e($thumbUrl); ?>"
+                                                 alt="<?php echo e((string) $menu['nama_menu']); ?>" />
+                                            <div class="admin-menu-text">
+                                                <div class="admin-menu-name"><?php echo e((string) $menu['nama_menu']); ?></div>
+                                                <?php if (trim((string) ($menu['deskripsi'] ?? '')) !== ''): ?>
+                                                    <div class="admin-menu-desc"><?php echo e((string) $menu['deskripsi']); ?></div>
+                                                <?php endif; ?>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td><?php echo e(admin_fnb_category_label((string) $menu['kategori'])); ?></td>
+                                    <td class="admin-nowrap">Rp <?php echo e(number_format((float) $menu['harga'], 0, ',', '.')); ?></td>
+                                    <td>
+                                        <span class="admin-status <?php echo e($availClass); ?>">
+                                            <?php echo e($availText); ?>
+                                        </span>
+                                    </td>
+                                    <td class="admin-actions">
+                                        <a class="admin-button admin-button-small"
+                                           href="admin_fnb.php?edit=<?php echo (int) $menu['id_menu']; ?>">Edit</a>
+                                        <form action="admin_fnb.php" method="post">
+                                            <div class="admin-inline-wrap">
+                                                <input type="hidden" name="csrf" value="<?php echo e($_SESSION['csrf']); ?>" />
+                                                <input type="hidden" name="aksi" value="delete" />
+                                                <input type="hidden" name="id" value="<?php echo (int) $menu['id_menu']; ?>" />
+                                                <button class="admin-button admin-button-danger admin-button-small"
+                                                        type="submit">Hapus</button>
+                                            </div>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
 </body>
 </html>

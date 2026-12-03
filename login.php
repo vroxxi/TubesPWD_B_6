@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         try {
             $query = $pdo->prepare(
-                'SELECT id_pengguna, nama_lengkap, email, password_hash
+                'SELECT id_pengguna, password_hash
                  FROM pengguna
                  WHERE email = :email
                  LIMIT 1'

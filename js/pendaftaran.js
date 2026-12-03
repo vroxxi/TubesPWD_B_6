@@ -5,6 +5,23 @@ document.addEventListener("DOMContentLoaded", function () {
     var password = document.getElementById("password");
     var konfirmasi = document.getElementById("konfirmasi");
 
+    if (nama) {
+        nama.setAttribute("placeholder", "Nama Anda");
+    }
+    if (email) {
+        email.setAttribute("placeholder", "nama@gmail.com");
+    }
+    if (password) {
+        password.setAttribute("placeholder", "*********");
+    }
+    if (konfirmasi) {
+        konfirmasi.setAttribute("placeholder", "*********");
+    }
+
+    if (!form) {
+        return;
+    }
+
     form.addEventListener("submit", function (event) {
         var polaEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

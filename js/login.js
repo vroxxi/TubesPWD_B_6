@@ -3,6 +3,17 @@ document.addEventListener("DOMContentLoaded", function () {
     var email = document.getElementById("email");
     var password = document.getElementById("password");
 
+    if (email) {
+        email.setAttribute("placeholder", "nama@gmail.com");
+    }
+    if (password) {
+        password.setAttribute("placeholder", "********");
+    }
+
+    if (!form) {
+        return;
+    }
+
     form.addEventListener("submit", function (event) {
         var polaEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

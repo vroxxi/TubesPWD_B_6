@@ -12,13 +12,13 @@
 
     <link rel="stylesheet"
           type="text/css"
-          href="css/style.css" />
+          href="css/style.css?v=<?php echo (int) @filemtime(__DIR__ . '/css/style.css'); ?>" />
     <link rel="stylesheet"
           type="text/css"
-          href="css/profile.css" />
+          href="css/profile.css?v=<?php echo (int) @filemtime(__DIR__ . '/css/profile.css'); ?>" />
 
     <script type="text/javascript"
-            src="js/profile.js"></script>
+            src="js/profile.js?v=<?php echo (int) @filemtime(__DIR__ . '/js/profile.js'); ?>"></script>
 </head>
 
 <body class="portal-body profile-page">
@@ -48,20 +48,20 @@
 
             <a href="fnb.php">
                 <span class="nav-icon">&#9832;</span>
-                Food &amp; drinks
+                Food &amp; Drinks
             </a>
 
-            <a class="active profile-nav profile-nav-active" href="profile.php">
+            <a class="active" href="profile.php">
                 <span class="nav-icon">&#9679;</span>
                 Profile
             </a>
 
             <?php if (isset($isAdmin) && $isAdmin): ?>
-                <a class="admin-nav" href="admin_pc.php">
+                <a href="admin_pc.php">
                     <span class="nav-icon">&#9881;</span>
                     Kelola PC
                 </a>
-                <a class="admin-nav" href="admin_fnb.php">
+                <a href="admin_fnb.php">
                     <span class="nav-icon">&#9832;</span>
                     Kelola F&amp;B
                 </a>
@@ -80,7 +80,7 @@
                     <button type="submit"
                             class="nav-logout logout-button">
                         <span class="nav-icon">&#8677;</span>
-                        LogOut
+                        Logout
                     </button>
                 </div>
             </form>
@@ -210,7 +210,7 @@
                                     <input type="text"
                                            id="email"
                                            name="email"
-                                           maxlength="100"
+                                           maxlength="150"
                                            class="form-input"
                                            value="<?php echo e($formEmail); ?>" />
                                 </div>
@@ -283,7 +283,7 @@
                         <div class="form-footer-actions">
                             <button type="submit"
                                     id="btnSaveProfile"
-                                    class="btn-neon btn-save">Simpan Perubahan</button>
+                                    class="btn-neon">Simpan Perubahan</button>
                             <button type="reset"
                                     id="btnCancel"
                                     class="btn-cancel">Batal</button>
