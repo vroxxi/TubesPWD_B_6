@@ -63,6 +63,47 @@ document.addEventListener("DOMContentLoaded", function () {
         state.date = dateInput.value;
     }
 
+    var editDateInputs = document.querySelectorAll(".booking-edit-date");
+    editDateInputs.forEach(function (input) {
+        try {
+            input.setAttribute("type", "date");
+            if (window.TODAY_DATE) {
+                input.setAttribute("min", window.TODAY_DATE);
+            }
+        } catch (err) {}
+    });
+
+    var editDurationInputs = document.querySelectorAll(".booking-edit-duration");
+    editDurationInputs.forEach(function (select) {
+        var form = select.form;
+        var nightInput = form ? form.querySelector('input[name="is_night"]') : null;
+        if (!nightInput) return;
+
+        function syncNightPackage() {
+            nightInput.value = select.value === "6" ? "1" : "0";
+        }
+
+        select.addEventListener("change", syncNightPackage);
+        syncNightPackage();
+    });
+
+    var editToggles = document.querySelectorAll(".booking-edit-toggle");
+    editToggles.forEach(function (button) {
+        var actions = button.closest(".booking-actions");
+        var form = actions ? actions.querySelector(".booking-edit-form") : null;
+        if (!form) return;
+
+        button.addEventListener("click", function () {
+            var isOpen = form.classList.toggle("is-open");
+            button.textContent = isOpen ? "Tutup" : "Edit";
+
+            if (isOpen) {
+                var firstField = form.querySelector(".booking-edit-field select, .booking-edit-field input");
+                if (firstField) firstField.focus();
+            }
+        });
+    });
+
     // Inisialisasi dropdown jam 00 s/d 23
     if (startHourSelect && endHourSelect) {
         startHourSelect.innerHTML = "";

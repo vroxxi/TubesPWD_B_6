@@ -198,6 +198,157 @@
                     </div>
                 </form>
             </div>
+
+            <div class="booking-list-section">
+                <div class="booking-list-heading">
+                    <div>
+                        <p class="booking-list-eyebrow">BOOKING SAYA</p>
+                        <h2 id="myBookingsTitle">Daftar Booking</h2>
+                        <p>Lihat PC yang kamu booking. Booking mendatang bisa diedit atau dibatalkan.</p>
+                    </div>
+                    <span class="booking-count"><?php echo count($userBookings); ?> booking</span>
+                </div>
+
+                <?php if ($bookingExpiryError): ?>
+                    <div class="booking-alert booking-alert-error">
+                        Status booking gagal diperbarui. Silakan muat ulang halaman.
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($bookingListError): ?>
+                    <div class="booking-alert booking-alert-error">
+                        Daftar booking gagal dimuat. Silakan muat ulang halaman.
+                    </div>
+                <?php elseif (empty($userBookings)): ?>
+                    <div class="booking-list-empty">Kamu belum memiliki booking.</div>
+                <?php else: ?>
+                    <div class="booking-list">
+                        <?php foreach ($userBookings as $userBooking): ?>
+                            <?php
+                                $bookingStartTs = strtotime((string) $userBooking['waktu_mulai']);
+                                $bookingEndTs = strtotime((string) $userBooking['waktu_selesai']);
+                                $bookingDuration = ($bookingStartTs !== false && $bookingEndTs !== false)
+                                    ? (int) round(($bookingEndTs - $bookingStartTs) / 3600)
+                                    : 3;
+                                if (!in_array($bookingDuration, [1, 2, 3, 6], true)) {
+                                    $bookingDuration = 3;
+                                }
+                                $bookingIsFinished = $userBooking['status'] === 'selesai'
+                                    || (
+                                        in_array($userBooking['status'], ['dipesan', 'berlangsung'], true)
+                                        && $bookingEndTs !== false
+                                        && $bookingEndTs <= time()
+                                    );
+                                $bookingStatusLabel = $bookingIsFinished
+                                    ? 'Sudah selesai'
+                                    : ucfirst((string) $userBooking['status']);
+                                $canManageBooking = $userBooking['status'] === 'dipesan'
+                                    && $bookingStartTs !== false
+                                    && $bookingStartTs > time();
+                                $bookingStatusClass = $bookingIsFinished
+                                    ? 'booking-status-finished'
+                                    : 'booking-status-active';
+                            ?>
+                            <div class="booking-list-card">
+                                <div class="booking-list-info">
+                                    <div class="booking-pc-name">
+                                        <span>PC</span>
+                                        <?php echo e((string) ($userBooking['nomor_meja'] ?? 'Unit tidak tersedia')); ?>
+                                    </div>
+                                    <div class="booking-info-row">
+                                        <span>Jadwal</span>
+                                        <strong>
+                                            <?php
+                                                if ($bookingStartTs !== false && $bookingEndTs !== false) {
+                                                    echo e(date('d M Y, H:i', $bookingStartTs) . ' - ' . date('H:i', $bookingEndTs) . ' WIB');
+                                                } else {
+                                                    echo 'Jadwal tidak tersedia';
+                                                }
+                                            ?>
+                                        </strong>
+                                    </div>
+                                    <div class="booking-info-row">
+                                        <span>Total</span>
+                                        <strong>Rp <?php echo e(number_format((float) $userBooking['total_biaya'], 0, ',', '.')); ?></strong>
+                                    </div>
+                                    <span class="booking-status <?php echo e($bookingStatusClass); ?>">
+                                        <?php echo e($bookingStatusLabel); ?>
+                                    </span>
+                                </div>
+
+                                <?php if ($canManageBooking): ?>
+                                    <div class="booking-actions">
+                                        <div class="booking-action-buttons">
+                                            <button class="booking-action-button booking-action-edit booking-edit-toggle"
+                                                    type="button">Edit</button>
+                                            <form action="booking.php" method="post">
+                                                <input type="hidden" name="csrf" value="<?php echo e($_SESSION['csrf']); ?>" />
+                                                <input type="hidden" name="action" value="cancel_booking" />
+                                                <input type="hidden" name="booking_id" value="<?php echo (int) $userBooking['id_booking']; ?>" />
+                                                <button class="booking-action-button booking-action-cancel" type="submit">Hapus</button>
+                                            </form>
+                                        </div>
+                                        <form class="booking-edit-form" action="booking.php" method="post">
+                                            <input type="hidden" name="csrf" value="<?php echo e($_SESSION['csrf']); ?>" />
+                                            <input type="hidden" name="action" value="update_booking" />
+                                            <input type="hidden" name="booking_id" value="<?php echo (int) $userBooking['id_booking']; ?>" />
+                                            <input type="hidden" name="is_night" value="<?php echo $bookingDuration === 6 ? '1' : '0'; ?>" />
+                                            <div class="booking-edit-field">
+                                                <label for="editPc<?php echo (int) $userBooking['id_booking']; ?>">PC</label>
+                                                <select id="editPc<?php echo (int) $userBooking['id_booking']; ?>" name="pc_id">
+                                                    <?php foreach ($computers as $computer): ?>
+                                                        <?php
+                                                            $computerId = (int) $computer['id_meja'];
+                                                            $isCurrentPc = $computerId === (int) $userBooking['id_meja'];
+                                                            $isAvailable = $computer['status'] === 'tersedia';
+                                                        ?>
+                                                        <?php if ($isCurrentPc || $isAvailable): ?>
+                                                            <option value="<?php echo $computerId; ?>"
+                                                                <?php echo $isCurrentPc ? 'selected="selected"' : ''; ?>>
+                                                                <?php echo e((string) $computer['nomor_meja']); ?><?php echo $isCurrentPc ? ' (saat ini)' : ''; ?>
+                                                            </option>
+                                                        <?php endif; ?>
+                                                    <?php endforeach; ?>
+                                                </select>
+                                            </div>
+                                            <div class="booking-edit-field">
+                                                <label for="editDate<?php echo (int) $userBooking['id_booking']; ?>">Tanggal</label>
+                                                <input id="editDate<?php echo (int) $userBooking['id_booking']; ?>"
+                                                       class="booking-edit-date" name="booking_date" type="text"
+                                                       value="<?php echo $bookingStartTs !== false ? e(date('Y-m-d', $bookingStartTs)) : e($todayDate); ?>" />
+                                            </div>
+                                            <div class="booking-edit-field">
+                                                <label for="editHour<?php echo (int) $userBooking['id_booking']; ?>">Jam mulai</label>
+                                                <select id="editHour<?php echo (int) $userBooking['id_booking']; ?>" name="start_hour">
+                                                    <?php for ($hour = 0; $hour < 24; $hour++): ?>
+                                                        <option value="<?php echo $hour; ?>"
+                                                            <?php echo $bookingStartTs !== false && (int) date('G', $bookingStartTs) === $hour ? 'selected="selected"' : ''; ?>>
+                                                            <?php echo sprintf('%02d:00', $hour); ?>
+                                                        </option>
+                                                    <?php endfor; ?>
+                                                </select>
+                                            </div>
+                                            <div class="booking-edit-field">
+                                                <label for="editDuration<?php echo (int) $userBooking['id_booking']; ?>">Durasi</label>
+                                                <select id="editDuration<?php echo (int) $userBooking['id_booking']; ?>"
+                                                        class="booking-edit-duration" name="duration">
+                                                    <option value="1" <?php echo $bookingDuration === 1 ? 'selected="selected"' : ''; ?>>1 Jam</option>
+                                                    <option value="2" <?php echo $bookingDuration === 2 ? 'selected="selected"' : ''; ?>>2 Jam</option>
+                                                    <option value="3" <?php echo $bookingDuration === 3 ? 'selected="selected"' : ''; ?>>3 Jam</option>
+                                                    <option value="6" <?php echo $bookingDuration === 6 ? 'selected="selected"' : ''; ?>>6 Jam (Paket Malam)</option>
+                                                </select>
+                                            </div>
+                                            <div class="booking-edit-actions">
+                                                <button class="booking-action-button booking-action-save" type="submit">Simpan perubahan</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
         </div>
     </div>
 
